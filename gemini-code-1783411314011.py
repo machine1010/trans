@@ -4,7 +4,6 @@ import os
 import tempfile
 
 # --- 1. Credentials Configuration ---
-# Valid credentials for the login screen
 VALID_USERNAME = "admin"
 VALID_PASSWORD = "SuperSecretPassword123"
 
@@ -38,10 +37,10 @@ def main_app():
     # --- Sidebar Configuration Inputs ---
     st.sidebar.title("Settings")
     
-    # Dynamic Input for the DeepL API Key
+    # Change 1: Removed the pre-filled value so it's blank by default
     deepl_auth_key = st.sidebar.text_input(
         "DeepL Pro API Key", 
-        value="caa9b2c2-1c96-4f3f-a235-0f572f42e0c7", # Pre-filled with your current key
+        value="", 
         type="password",
         help="Paste your DeepL Pro API authentication key here."
     )
@@ -60,15 +59,16 @@ def main_app():
     # --- Main Screen File Interface ---
     uploaded_file = st.file_uploader("Choose a document (PDF, DOCX, PPTX, etc.)", type=["pdf", "docx", "pptx", "txt"])
 
-    if uploaded_file is not None:
-        if st.button("Translate Document", type="primary"):
-            # Check if the user emptied the API Key input field
-            if not deepl_auth_key:
-                st.error("Please enter a valid DeepL API Key in the sidebar.")
-                return
-
+    # Change 2: Button is always active, but acts as a gatekeeper for the process
+    if st.button("Translate Document", type="primary"):
+        # Explicit checks before starting the translation process
+        if uploaded_file is None:
+            st.warning("⚠️ Please upload a document first before clicking translate.")
+        elif not deepl_auth_key:
+            st.warning("⚠️ Please enter a valid DeepL API Key in the sidebar.")
+        else:
             try:
-                # Initialize the DeepL translator with the dynamic input key
+                # Initialize the DeepL translator
                 translator = deepl.Translator(deepl_auth_key)
                 
                 with st.spinner("Uploading and translating your document... Please wait."):
