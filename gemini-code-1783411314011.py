@@ -45,6 +45,13 @@ def main_app():
         help="Paste your DeepL Pro API authentication key here."
     )
     
+    source_lang = st.sidebar.selectbox(
+        "Source Language",
+        options=[None, "EN", "DE", "FR", "ES", "JA"],
+        format_func=lambda lang: lang or "Auto-detect",
+        help="The language your document is written in. Set this if DeepL detects it wrongly."
+    )
+    
     target_lang = st.sidebar.selectbox(
         "Target Language",
         options=["EN-US", "EN-GB", "DE", "FR", "ES", "JA"],
@@ -67,6 +74,8 @@ def main_app():
         elif not deepl_auth_key:
             st.warning("⚠️ Please enter a valid DeepL API Key in the sidebar.")
         else:
+            input_path = None
+            output_path = None
             try:
                 # Initialize the DeepL translator
                 translator = deepl.DeepLClient(deepl_auth_key)
@@ -74,8 +83,8 @@ def main_app():
                 with st.spinner("Uploading and translating your document... Please wait."):
                     # Save the uploaded file to a temporary directory
                     with tempfile.NamedTemporaryFile(delete=False, suffix=f"_{uploaded_file.name}") as temp_in:
-                        temp_in.write(uploaded_file.read())
                         input_path = temp_in.name
+                        temp_in.write(uploaded_file.getvalue())
                     
                     # Define a temporary path for the output file
                     output_path = input_path.replace(f"_{uploaded_file.name}", f"_translated_{uploaded_file.name}")
@@ -84,6 +93,7 @@ def main_app():
                     translator.translate_document_from_filepath(
                         input_path,
                         output_path,
+                        source_lang=source_lang,
                         target_lang=target_lang
                     )
                 
@@ -97,15 +107,16 @@ def main_app():
                         file_name=f"translated_{uploaded_file.name}",
                         mime="application/octet-stream"
                     )
-                
-                # Clean up temporary files
-                os.remove(input_path)
-                os.remove(output_path)
 
             except deepl.DeepLException as e:
                 st.error(f"An error occurred with the DeepL API: {e}")
             except Exception as e:
                 st.error(f"An unexpected error occurred: {e}")
+            finally:
+                # Always clean up temporary files, even if the translation failed
+                for path in (input_path, output_path):
+                    if path and os.path.exists(path):
+                        os.remove(path)
 
 # --- 5. Application Routing ---
 if not st.session_state.logged_in:
