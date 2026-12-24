@@ -69,7 +69,7 @@ def main_app():
         else:
             try:
                 # Initialize the DeepL translator
-                translator = deepl.Translator(deepl_auth_key)
+                translator = deepl.DeepLClient(deepl_auth_key)
                 
                 with st.spinner("Uploading and translating your document... Please wait."):
                     # Save the uploaded file to a temporary directory
